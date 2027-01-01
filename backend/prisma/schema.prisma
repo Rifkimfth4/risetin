@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(uuid())
+  name      String
+  email     String    @unique
+  password  String
+  role      String    @default("USER")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  projects  Project[]
+}
+
+model Project {
+  id                String    @id @default(uuid())
+  userId            String
+  title             String
+  description       String?
+  researchType      String    @default("SKRIPSI")
+  preferredChapters Int       @default(5)
+  fontSize          Int       @default(12)
+  fontFamily        String    @default("Times New Roman")
+  status            String    @default("DISCOVER")
+  outline           String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  
+  // Relasi ke model lain
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  papers    Paper[]
+  drafts    Draft[]
+  chapters  Chapter[]
+  documents Document[] 
+}
+
+model Chapter {
+  id        String   @id @default(uuid())
+  projectId String
+  number    Int
+  title     String
+  content   String   @default("")
+  status    String   @default("DRAFT")
+  wordCount Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  project   Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  revisions ChapterRevision[]  
+
+  @@unique([projectId, number])
+}
+
+model ChapterRevision {
+  id         String   @id @default(uuid())
+  chapterId  String
+  content    String
+  wordCount  Int
+  savedAt    DateTime @default(now())
+  note       String?
+  
+  chapter    Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+}
+
+model Paper {
+  id         String   @id @default(uuid())
+  projectId  String
+  title      String
+  filePath   String
+  uploadedAt DateTime @default(now())
+  
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Draft {
+  id        String   @id @default(uuid())
+  projectId String
+  content   String
+  savedAt   DateTime @default(now())
+  
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Document {
+  id            String   @id @default(uuid())
+  projectId     String
+  fileName      String
+  fileType      String   
+  fileSize      Int
+  extractedText String   @default("")
+  status        String   @default("UPLOADED") 
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
